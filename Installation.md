@@ -23,7 +23,7 @@
 
 ### Create a CRYENGINE project
 
-- Open the CRYENGINE Launcher and create a new C++ project.
+- Open the CRYENGINE Launcher and create a new Third Person Shooter C++ project.
 - Close the CRYENGINE Editor window that opens.
 
 ### Generate the CRYENGINE project's `CMakeLists.txt` file and modify it to include CRYMIUM in the build

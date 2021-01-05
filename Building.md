@@ -1,7 +1,7 @@
 # Requirements
 
 Please make sure you have the following installed on your machine before building CRYMIUM:
-- [GIT](https://git-scm.com/download/win)
+- [Git](https://git-scm.com/download/win)
 - [CMake](https://cmake.org/download/)
 > During CMake installation, make sure you add its directory to the system PATH (in the installation wizard, choose "Add CMake to the system PATH for all users" or "Add CMake to the system PATH for the current user" when given the choice).
 - [Visual Studio 2019](https://visualstudio.microsoft.com/downloads/)

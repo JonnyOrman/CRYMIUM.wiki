@@ -75,6 +75,23 @@ set_target_properties(Game PROPERTIES CXX_STANDARD 17)
 #END-CUSTOM
 ```
 
+### Build the project
+
+- In the directory of the CRYENGINE project, open a command prompt and create a build directory:
+```
+mkdir build
+```
+- Change to the new `build` directory:
+```
+cd build
+```
+- Use CMake to create a solution for the project:
+```
+cmake -G "Visual Studio 16" -A x64 ../code
+```
+- Open `build/Game.sln` in Visual Studio.
+- In the main menu select Build > Build Solution.
+
 ## Add Crymium.dll
 - Find the built `Crymium.dll` plugin (e.g. C:/git/CRYMIUM/bin/win_x64/Crymium.dll)
 - Copy `Crymium.dll` into your project's bin directory (e.g. C:/git/MyCrymiumProject/bin/win_x64)
@@ -110,21 +127,6 @@ set_target_properties(Game PROPERTIES CXX_STANDARD 17)
 		]
 ```
 
-### Build the project
-
-- In the directory of the CRYENGINE project, open a command prompt and create a build directory:
-```
-mkdir build
-```
-- Change to the new `build` directory:
-```
-cd build
-```
-- Use CMake to create a solution for the project:
-```
-cmake -G "Visual Studio 16" -A x64 ../code
-```
-- Open `build/Game.sln` in Visual Studio.
 - In Visual Studio right click `GameLauncher` in the Solution Explorer and select `Debug > Start New Instance` to make sure the game works.
 
 CRYMIUM is now installed and ready to use in your project!

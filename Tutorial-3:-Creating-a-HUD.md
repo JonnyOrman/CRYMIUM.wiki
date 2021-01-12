@@ -1,10 +1,11 @@
 Let's create an in game HUD and use CRYMIUM to render and update it.
 
-# Create the HUD
-- In the root directory of your project find the Assets/UIs directory we created in tutorial 1.
-- In Assets/UIs create another new folder called "HUD".
-- In Assets/UIs/HUD create a HTML file called "index.html".
-- Open Assets/UIs/HUD/index.html in a text editor and paste the following HTML into it:
+# Create a HUD
+
+- In the root directory of your project find the `Assets/UIs` folder we created in [Tutorial 1](https://github.com/JonnyOrman/CRYMIUM/wiki/Tutorial-1:-Rendering-a-UI).
+- In `Assets/UIs`, create another new folder called "HUD".
+- In `Assets/UIs/HUD`, create a HTML file called "index.html".
+- Open `Assets/UIs/HUD/index.html` in a text editor and paste the following HTML into it:
 ```
 <!DOCTYPE html>
 <html style="height:100%">
@@ -49,16 +50,18 @@ Let's create an in game HUD and use CRYMIUM to render and update it.
 </html>
 ```
 The HUD has a meter and a counter displaying how much ammo the player has left.
-It has the JavaScript functions `setMaxAmmo` and `updateAmmo` that can be used to set this data.
+It has the JavaScript functions `setMaxAmmo` and `updateAmmo`, which can be used to set this data.
 We want the meter and counter to update as the player fires, showing how much ammo the player has left.
 
-# Add an ammo limit for the player
+# Add an ammo limit and reload timer
 
-Currently the player can fire as many shots as they want and never run out of ammo.
-Before we do anything with CRYMIUM, let's update the game code so that there is an ammo limit, and when the player runs out they have to wait for a reload timer to finish before they get more ammo.
+Currently, the player can fire as many shots as they want and never run out of ammo.
+Before we do anything with CRYMIUM, let's update the game code so that there is an ammo limit, and when the player runs out they have to wait for a reload timer to finish before they get more.
 
-- With `build/Game.sln` open in Visual Studio, in the Solution Explorer find `Project/Game/Components/Player.h`.
-- Open `Project/Game/Components/Player.h` and find the protected section at the bottom of the `CPlayerComponent` class:
+## Add the new fields
+
+- With the project solution open in Visual Studio, in the Solution Explorer find `Project/Game/Components/Player.h`.
+- Open `Project/Game/Components/Player.h`, and find the protected section at the bottom of the `CPlayerComponent` class:
 ```
 protected:
 	bool m_isAlive = false;
@@ -84,7 +87,7 @@ protected:
 	MovingAverage<float, 10> m_averagedHorizontalAngularVelocity;
 };
 ```
-- After the protected section add a private section with the fields needed for the ammo limit and reload functionality:
+- After the protected section, add a private section with the fields needed for the ammo limit and reload functionality:
 ```
 protected:
 	bool m_isAlive = false;
@@ -126,10 +129,13 @@ In our player class we have added the following fields:
 - A `_lastReloadStartTimeSeconds` field to track when the last reload started.
 
 We can now use these fields to build the ammo limit and reload functionality.
-First let's set the initial values of each of these fields.
 
-- In the Solution Explorer find `Project/Game/Components/Player.cpp`.
-- Open `Project/Game/Components/Player.cpp` and find the implementation of `void CPlayerComponent::Initialize()` which should look like this:
+## Implement the ammo limit and reload timer
+
+First, let's set the initial values of each of these fields.
+
+- In the Solution Explorer, find `Project/Game/Components/Player.cpp`.
+- Open `Project/Game/Components/Player.cpp` and find the implementation of `void CPlayerComponent::Initialize()`, which should look like this:
 ```
 void CPlayerComponent::Initialize()
 {
@@ -168,7 +174,7 @@ void CPlayerComponent::Initialize()
 	SRmi<RMI_WRAP(&CPlayerComponent::RemoteReviveOnClient)>::Register(this, eRAT_NoAttach, false, eNRT_ReliableOrdered);
 }
 ```
-- At the end of the method set the initial values of the new fields:
+- At the end of the method, set the initial values of the new fields:
 ```
 void CPlayerComponent::Initialize()
 {
@@ -214,10 +220,10 @@ void CPlayerComponent::Initialize()
 }
 ```
 
-This sets the player's max ammo to 10 and reload time to 2 seconds.
-Now let's update the logic to use these fields.
+This sets the player's max ammo to 10, and reload time to 2 seconds.
+Now, let's update the logic to use these fields.
 
-- In `Project/Game/Components/Player.cpp` look for the implementation of `void CPlayerComponent::InitializeLocalPlayer()` and find the section in it where the shoot input action is set up, which should look like this:
+- In `Project/Game/Components/Player.cpp`, look for the implementation of `void CPlayerComponent::InitializeLocalPlayer()` and find the section in it where the shoot input action is set up, which should look like this:
 ```
 // Register the shoot action
 m_pInputComponent->RegisterAction("player", "shoot", [this](int activationMode, float value)
@@ -253,9 +259,9 @@ m_pInputComponent->RegisterAction("player", "shoot", [this](int activationMode, 
 	}
 });
 ```
-Let's update the fire logic so that it only gets triggered when the player is not reloading.
+Let's update the shoot logic so that it only gets triggered when the player is not reloading.
 
-- Wrap the shoot input action logic in an `if (!_isReloading)` statement:
+- Wrap the shoot input action logic in an `if (!_isReloading)` condition:
 ```
 // Register the shoot action
 m_pInputComponent->RegisterAction("player", "shoot", [this](int activationMode, float value)
@@ -295,7 +301,7 @@ m_pInputComponent->RegisterAction("player", "shoot", [this](int activationMode, 
 });
 ``` 
 
-Next, let's update the logic so that the player's available ammo is decremented when they fire, and if it runs out then the reload starts.
+Next, let's update the logic so that the player's available ammo is decremented when they fire, and if it runs out then the reload timer starts.
 
 - In the shoot logic, after the bullet is spawned, update the logic so that the available ammo is decremented and the reload starts if no ammo is left:
 ```
@@ -345,9 +351,9 @@ m_pInputComponent->RegisterAction("player", "shoot", [this](int activationMode, 
 });
 ```
 
-The last thing we need to do for the reload functionality is to refill the player's ammo when reloading finishes and allow them to shoot again.
+The last thing we need to do for the reload functionality is to refill the player's ammo when reloading finishes, and allow them to shoot again.
 
-- In `Project/Game/Components/Player.cpp` look for the implementation of `void CPlayerComponent::ProcessEvent(const SEntityEvent& event)` and find the event case in it where the player component updates, which should look like this:
+- In `Project/Game/Components/Player.cpp`, look for the implementation of `void CPlayerComponent::ProcessEvent(const SEntityEvent& event)` and find the event case in it where the player component updates, which should look like this:
 ```
 case Cry::Entity::EEvent::Update:
 {
@@ -375,7 +381,7 @@ case Cry::Entity::EEvent::Update:
 }
 break;
 ```
-- At the end of the case, add some code to finish reloading if the reload duration has passed and refill the player's ammo:
+- At the end of the case, add some code to finish reloading if the reload duration has passed, and refill the player's ammo:
 ```
 case Cry::Entity::EEvent::Update:
 {
@@ -415,28 +421,30 @@ case Cry::Entity::EEvent::Update:
 break;
 ```
 
-The ammo limit and reload functionality are now complete! If you run the game now you should find that after firing 10 shots you must wait 2 seconds before you can fire again.
+The ammo limit and reload functionality are now complete! If you rebuild and run the game now, you should find that, after firing 10 shots, you must wait 2 seconds before you can fire again.
 
 # Activate the HUD
 
-Now let's use CRYMIUM to activate the HUD when a new game is started.
-We can do this by modifying the `NewGameMessageHandler` class we added in tutorial 2.
+Now, let's use CRYMIUM to activate the HUD when a new game is started.
+We can do this by modifying the `NewGameCefQueryHandler` class we added in [Tutorial 2](https://github.com/JonnyOrman/CRYMIUM/wiki/Tutorial-2:-Creating-a-menu).
 
-- In the Solution Explorer find `Project/Game/GamePlugin.h`.
-- Open `Project/Game/GamePlugin.h` and find the `NewGameMessageHandler` class:
+- In the Solution Explorer, find `Project/Game/GamePlugin.h`.
+- Open `Project/Game/GamePlugin.h`, and find the `NewGameCefQueryHandler` class:
 ```
-class NewGameMessageHandler : public ICefMessageHandler
+class NewGameCefQueryHandler : public ICefQueryHandler
 {
 public:
-	NewGameMessageHandler(IUiCloser* uiCloser): _uiCloser(uiCloser) {}
-
-	void Handle(std::string request)
+	NewGameCefQueryHandler(IUiCloser* uiCloser) : _uiCloser(uiCloser) {}
+	
+	bool CanHandle(const std::string& request) override
 	{
-		if(request == "new-game")
-		{
-			gEnv->pConsole->ExecuteString("map example s", false, true);
-			_uiCloser->Close();
-		}
+		return  request == "new-game";
+	}
+	
+	void Handle(const std::string& request) override
+	{
+		gEnv->pConsole->ExecuteString("map example s", false, true);
+		_uiCloser->Close();
 	}
 
 private:
@@ -445,25 +453,28 @@ private:
 ```
 - Update the class so that we use `IUiActivator` to activate the HUD UI when a new game is started:
 ```
-class NewGameMessageHandler : public ICefMessageHandler
+class NewGameCefQueryHandler : public ICefQueryHandler
 {
 public:
-	NewGameMessageHandler(
+	NewGameCefQueryHandler(
 		IUiCloser* uiCloser,
-		IUiActivator* uiActivator)
-	:
-	_uiCloser(uiCloser),
-	_uiActivator(uiActivator)
+		IUiActivator* uiActivator
+	)
+		:
+		_uiCloser(uiCloser),
+		_uiActivator(uiActivator)
 	{}
 
-	void Handle(std::string request)
+	bool CanHandle(const std::string& request) override
 	{
-		if(request == "new-game")
-		{
-			_uiCloser->Close();
-			gEnv->pConsole->ExecuteString("map example s", false, true);
-			_uiActivator->Activate("HUD");
-		}
+		return  request == "new-game";
+	}
+
+	void Handle(const std::string& request) override
+	{
+		gEnv->pConsole->ExecuteString("map example s", false, true);
+		_uiCloser->Close();
+		_uiActivator->Activate("HUD");
 	}
 
 private:
@@ -471,15 +482,15 @@ private:
 	IUiActivator* _uiActivator;
 };
 ```
-- In the Solution Explorer find `Project/Game/GamePlugin.cpp`.
-- Open `Project/Game/GamePlugin.cpp` and find where `NewGameMessageHandler` is initialised:
+- In the Solution Explorer, find `Project/Game/GamePlugin.cpp`.
+- Open `Project/Game/GamePlugin.cpp`, and find where `NewGameCefQueryHandler` is initialised:
 ```
-_newGameMessageHandler = std::make_unique<NewGameMessageHandler>(_crymiumContainer->GetUiCloser());
+_newGameCefQueryHandler = std::make_unique<NewGameCefQueryHandler>(_crymiumContainer->GetUiCloser());
 ```
-- Provide `IUiActivator` to `NewGameMessageHandler` via its constructor:
+- Provide `IUiActivator` to `NewGameCefQueryHandler` via its constructor:
 ```
-_newGameMessageHandler = std::make_unique<NewGameMessageHandler>(
-	_crymiumContainer->GetUiCloser(),
+_newGameCefQueryHandler = std::make_unique<NewGameCefQueryHandler>(
+	_crymiumContainer->GetUiCloser(), 
 	_crymiumContainer->GetUiActivator());
 ```
 
@@ -507,7 +518,7 @@ We can do this by using CRYMIUM's `IJavaScriptFunctionExecutor` interface to exe
 #include <DefaultComponents/Input/InputComponent.h>
 #include <DefaultComponents/Audio/ListenerComponent.h>
 ```
-- Add `#include "Crymium/JavaScript/Core/IJavaScriptFunctionExecutor.h"` so that we can use the `IJavaScriptFunctionExecutor` interface:
+- Add `#include <Crymium/JavaScript/Core/IJavaScriptFunctionExecutor.h>` so that we can use the `IJavaScriptFunctionExecutor` interface:
 ```
 #include <array>
 #include <numeric>
@@ -523,7 +534,7 @@ We can do this by using CRYMIUM's `IJavaScriptFunctionExecutor` interface to exe
 #include <DefaultComponents/Geometry/AdvancedAnimationComponent.h>
 #include <DefaultComponents/Input/InputComponent.h>
 #include <DefaultComponents/Audio/ListenerComponent.h>
-#include "Crymium/JavaScript/Core/IJavaScriptFunctionExecutor.h"
+#include <Crymium/JavaScript/Core/IJavaScriptFunctionExecutor.h>
 ```
 - Find the private section that we added to the bottom of `CPlayerComponent` earlier:
 ```
@@ -556,7 +567,7 @@ CPlayerComponent() = default;
 CPlayerComponent() = default;
 CPlayerComponent(IJavaScriptFunctionExecutor* javaScriptFunctionExecutor) : _javaScriptFunctionExecutor(javaScriptFunctionExecutor) {}
 ```
-- In `Project/Game/GamePlugin.cpp` find the line where `CPlayerComponent` is created:
+- In `Project/Game/GamePlugin.cpp`, find the line where `CPlayerComponent` is created:
 ```
 CPlayerComponent* pPlayer = pPlayerEntity->GetOrCreateComponentClass<CPlayerComponent>();
 ```
@@ -567,7 +578,7 @@ CPlayerComponent* pPlayer = pPlayerEntity->GetOrCreateComponentClass<CPlayerComp
 
 `CPlayerComponent` now has access to `IJavaScriptFunctionExecutor`. Let's use it to call our JavaScript functions.
 
-- In `Project/Game/Components/Player.cpp` find where we set the initial field values at the bottom of `void CPlayerComponent::Initialize()`:
+- In `Project/Game/Components/Player.cpp`, find where we set the initial field values at the bottom of `void CPlayerComponent::Initialize()`:
 ```
 	_maxAmmo = 10;
 	_availableAmmo = _maxAmmo;
@@ -576,7 +587,7 @@ CPlayerComponent* pPlayer = pPlayerEntity->GetOrCreateComponentClass<CPlayerComp
 	_lastReloadStartTimeSeconds = 0.f;
 }
 ```
-- After setting the field values use `IJavaScriptFunctionExecutor` to call the `setMaxAmmo` and `updateAmmo` JavaScript functions to send the max ammo and available ammo to the HUD:
+- After setting the field values, use `IJavaScriptFunctionExecutor` to call the `setMaxAmmo` and `updateAmmo` JavaScript functions to send the max ammo and available ammo to the HUD:
 ```
 _maxAmmo = 10;
 _availableAmmo = _maxAmmo;
@@ -649,6 +660,6 @@ if (_isReloading)
 ```
 - Rebuild the solution.
 
-Everything should now be in in place for the HUD to work.
-When you start a new game, you should see a green bar in the bottom left corner of the screen and a counter showing how much ammo is left.
-As you fire, the green bar will get smaller and the counter will go down. When you run out of ammo and reloading finishes, the bar and counter will refill.
+Everything should now be in place for the HUD to work.
+When you start a new game, you should see a green bar in the bottom left corner of the screen, and a counter next to it showing how much ammo is left.
+As you fire, the green bar will get smaller, and the counter will go down. When you run out of ammo and reloading finishes, the bar and counter will refill.

@@ -1,9 +1,10 @@
 Let's create a simple HTML UI and render it in our game with CRYMIUM.
 
-## Create a simple UI
-- In the root directory of your project find the `Assets` folder and create a new folder in it called "UIs".
-- In the new `Assets/UIs` create another new folder called "SimpleUI".
-- In the `Assets/UIs/SimpleUI` create a HTML file called "index.html".
+# Create a simple UI
+
+- In the root directory of your project, find the `Assets` folder and create a new folder in it called "UIs".
+- In `Assets/UIs`, create another new folder called "SimpleUI".
+- In `Assets/UIs/SimpleUI`, create a HTML file called "index.html".
 - Open `Assets/UIs/SimpleUI/index.html` in a text editor and paste the following HTML into it:
 ```
 <!DOCTYPE html>
@@ -16,9 +17,11 @@ Let's create a simple HTML UI and render it in our game with CRYMIUM.
 </html>
 ```
 
-## Render the simple UI in the CRYENGINE project
+# Render the simple UI in the CRYENGINE project
 
 Let's update the game's code so that it opens our UI instead of loading the map when it starts.
+
+## Disable the game map
 
 - With the project solution open in Visual Studio, in the Solution Explorer find `Project/Game/GamePlugin.cpp`.
 - Open `Project/Game/GamePlugin.cpp` and find the following line of code:
@@ -29,24 +32,26 @@ Let's update the game's code so that it opens our UI instead of loading the map 
 ```
     //gEnv->pConsole->ExecuteString("map example s", false, true);
 ```
-Instead of loading the map we want our game to open our UI when it starts.
-To do this, first we need to construct an instance of `CrymiumContainer`, which provides instances of all the classes used with CRYMIUM.
+
+## Get the CRYMIUM container
+
+The CRYMIUM plugin provides a container which stores all of CRYMIUM's features. Let's get a pointer to the contianer that we can easily access.
 
 - In the Solution Explorer find and open `Project/Game/GamePlugin.h`.
-- Find the included headers at the top of the file:
+- Find the include headers at the top of the file:
 ```
 #include <CrySystem/ICryPlugin.h>
 #include <CryGame/IGameFramework.h>
 #include <CryEntitySystem/IEntityClass.h>
 #include <CryNetwork/INetwork.h>
 ```
-- Add `#include "Crymium/Core/ICrymiumContainer.h"` to allow us to use `ICrymiumContainer`:
+- Add `#include <Crymium/Core/ICrymiumContainer.h>` to allow us to use `ICrymiumContainer`:
 ```
 #include <CrySystem/ICryPlugin.h>
 #include <CryGame/IGameFramework.h>
 #include <CryEntitySystem/IEntityClass.h>
 #include <CryNetwork/INetwork.h>
-#include "Crymium/Core/ICrymiumContainer.h"
+#include <Crymium/Core/ICrymiumContainer.h>
 ```
 - Go to the bottom of the file and find the protected section of the `CGamePlugin` class:
 ```
@@ -55,17 +60,17 @@ protected:
 	std::unordered_map<int, EntityId> m_players;
 };
 ```
-- Add a private section at the bottom of the class under the protected section and add an `ICrymiumContainer` field:
+- Add a private section at the bottom of the class, under the protected section, and add an `ICrymiumContainer` field:
 ```
 protected:
 	// Map containing player components, key is the channel id received in OnClientConnectionReceived
 	std::unordered_map<int, EntityId> m_players;
 
 private:
-	std::unique_ptr<ICrymiumContainer> _crymiumContainer;
+	ICrymiumContainer* _crymiumContainer;
 };
 ```
-- Back in `Project/Game/GamePlugin.cpp`, find the header includes at the top of the file:
+- Back in `Project/Game/GamePlugin.cpp`, find the include headers at the top of the file:
 ```
 #include "StdAfx.h"
 #include "GamePlugin.h"
@@ -82,7 +87,7 @@ private:
 // Included only once per DLL module.
 #include <CryCore/Platform/platform_impl.inl>
 ```
-- Add `#include "Crymium/CrymiumContainerComposer.h"` to allow us to use `CrymiumContainerComposer`:
+- Add `#include <Crymium/Core/ICrymiumPlugin.h>` to allow us to use `ICrymiumPlugin`:
 ```
 #include "StdAfx.h"
 #include "GamePlugin.h"
@@ -98,39 +103,35 @@ private:
 
 // Included only once per DLL module.
 #include <CryCore/Platform/platform_impl.inl>
-#include "Crymium/CrymiumContainerComposer.h"
+#include <Crymium/Core/ICrymiumPlugin.h>
 ```
 - Find the line of code that loads the game map that we commented out earlier:
 ```
 //gEnv->pConsole->ExecuteString("map example s", false, true);
 ```
-- Underneath this line compose an instance of `CrymiumContainer` using `CrymiumContainerComposer::Compose()` and assign it to the `_crymiumContainer` field:
+- Underneath this line, retrieve a pointer to the instance of `ICrymiumContainer` from the CRYMIUM plugin, and assign it to the `_crymiumContainer` field we just created:
 ```
 //gEnv->pConsole->ExecuteString("map example s", false, true);
-_crymiumContainer = CrymiumContainerComposer::Compose();
+_crymiumContainer = gEnv->pSystem->GetIPluginManager()
+	->QueryPlugin<ICrymiumPlugin>()
+	->GetCrymiumContainer();
 ```
 
-We now have a container with all of the CRYMIUM features.
-Next, we need to initialise CRYMIUM. We can do this by using CRYMIUM's `ICrymiumInitialiser` interface.
-An implementation of this can be retrieved form the container via its `GetCrymiumInitialiser()` method.
+This gives us easy access to the container with all of CRYMIUM's features.
 
-- After composing the container, call `GetCrymiumInitialiser()` on it to get the initialiser and call `Initialise()` on it:
-```
-//gEnv->pConsole->ExecuteString("map example s", false, true);
-_crymiumContainer = CrymiumContainerComposer::Compose();
-_crymiumContainer->GetCrymiumInitialiser()->Initialise();
-```
+## Activate the Simple UI
 
-With CRYMIUM initialised we can now activate the UI we made earlier by using the `IUiActivator` interface.
+Now, let's activate the UI we made earlier by using the `IUiActivator` interface.
 
-- After initialising CRYMIUM get the UI Activator from the container and activate the "SimpleUI" UI:
+- After getting the container, get the UI Activator from it and activate the "SimpleUI" UI:
 ```
 //gEnv->pConsole->ExecuteString("map example s", false, true);
-_crymiumContainer = CrymiumContainerComposer::Compose();
-_crymiumContainer->GetCrymiumInitialiser()->Initialise();
+_crymiumContainer = gEnv->pSystem->GetIPluginManager()
+	->QueryPlugin<ICrymiumPlugin>()
+	->GetCrymiumContainer();
 _crymiumContainer->GetUiActivator()->Activate("SimpleUI");
 ```
 
 - Rebuild the solution.
 
-Now when you run the game you should see the HTML UI that says "CRYMIUM works!"
+Now, when you run the game, you should see the HTML UI that says "CRYMIUM works!"

@@ -129,7 +129,7 @@ Now, when you run the game, you should see the main menu we just added. When you
 So far, we can cycle through the menu items, but we can't actually select any of them.
 Let's wire up the "New Game" menu item so that we can press enter on the keyboard to select it and load the game map.
 
-The main menu sends a "new-game" request to CEF when selected, using `window.cefQuery`:
+The "New Game" menu item sends a "new-game" request to CEF when selected, using `window.cefQuery`:
 
 ```
 function onNewGameSelected() {

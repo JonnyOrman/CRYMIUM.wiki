@@ -158,7 +158,7 @@ public:
 	
 	bool CanHandle(const std::string& request) override
 	{
-		return  request == "new-game";
+		return request == "new-game";
 	}
 	
 	void Handle(const std::string& request) override
